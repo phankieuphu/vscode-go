@@ -3,84 +3,276 @@
  * Licensed under the MIT License. See LICENSE in the project root for license information.
  *--------------------------------------------------------*/
 
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+body {
+	margin: 0;
+	padding: 1.5rem 1.25rem 3rem;
+	color: var(--vscode-foreground, #cccccc);
+	background-color: var(--vscode-editor-background, #1e1e1e);
+	font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif);
+	font-size: var(--vscode-font-size, 14px);
+	line-height: 1.6;
+}
+
 .Content {
-	max-width: 60rem;
-	font-size: 1rem;
-	line-height: 1.5rem;
-	margin: auto;
+	max-width: 56rem;
+	margin: 0 auto;
 }
 
+/* Header */
 .Header {
-  align-items: center;
-  display: flex;
-	border-bottom: 0.0625rem solid #ccc;
-	margin-bottom: 2rem;
-	padding-bottom: 1.25rem;
-}
-.Header-logo {
-  width: 12rem;
-	margin-right: 3rem;
-}
-.Header-title {
-	font-size: 1.75rem;
-}
-
-.Announcement {
+	display: flex;
 	flex-direction: column;
-	align-items: center;
-	padding: 0.25rem;
+	align-items: flex-start;
+	gap: 1.25rem;
+	border-bottom: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.35));
+	margin-bottom: 1.75rem;
+	padding-bottom: 1.5rem;
 }
 
-.Cards {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
+.Header-logo {
+	width: 5rem;
+	height: auto;
+	flex-shrink: 0;
 }
-.Card {
-  max-width: 40rem;
+
+.Header-details {
+	min-width: 0;
 	flex: 1;
 }
-.Card-inner {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  padding: 0rem;
+
+.Header-title {
+	margin: 0 0 0.4rem;
+	font-size: 1.75rem;
+	font-weight: 600;
+	line-height: 1.25;
+	color: var(--vscode-foreground, inherit);
 }
-.Card-title {
-  font-size: 1.5rem;
-  font-weight: 500;
+
+.Header-version {
+	display: inline-block;
+	margin-left: 0.4rem;
+	padding: 0.12rem 0.5rem;
+	font-size: 0.8rem;
+	font-weight: 500;
+	vertical-align: middle;
+	border-radius: 999px;
+	background-color: var(--vscode-badge-background, rgba(0, 122, 204, 0.2));
+	color: var(--vscode-badge-foreground, inherit);
 }
-.Card-content {
+
+.Header-subtitle {
+	margin: 0 0 0.85rem;
+	color: var(--vscode-descriptionForeground, inherit);
+}
+
+.Header-links {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.4rem 0;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.Header-links li {
+	display: inline-flex;
+	align-items: center;
+}
+
+.Header-links li:not(:last-child)::after {
+	content: "•";
+	color: var(--vscode-descriptionForeground, rgba(128, 128, 128, 0.7));
+	margin: 0 0.65rem;
+	user-select: none;
+}
+
+/* Quick Actions */
+.QuickActions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.65rem;
+	margin-bottom: 1.75rem;
+}
+
+.ActionButton {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.45rem 0.9rem;
+	border: 1px solid transparent;
+	border-radius: 4px;
+	font-family: inherit;
+	font-size: 0.9rem;
+	font-weight: 500;
+	cursor: pointer;
+	text-decoration: none;
+	background-color: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.2));
+	color: var(--vscode-button-secondaryForeground, var(--vscode-foreground, inherit));
+	transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ActionButton:hover {
+	background-color: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.32));
+	text-decoration: none;
+}
+
+.ActionButton--primary {
+	background-color: var(--vscode-button-background, #007acc);
+	color: var(--vscode-button-foreground, #ffffff);
+}
+
+.ActionButton--primary:hover {
+	background-color: var(--vscode-button-hoverBackground, #0062a3);
+}
+
+.ActionButton:focus-visible,
+a:focus-visible,
+.CopyButton:focus-visible {
+	outline: 2px solid var(--vscode-focusBorder, #007fd4);
+	outline-offset: 2px;
+}
+
+/* Announcement */
+.Announcement {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	padding: 1.15rem 1.25rem;
+	margin-bottom: 1.75rem;
+	border-radius: 6px;
+	border: 1px solid var(--vscode-editorWidget-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
+	background-color: var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.08));
+}
+
+.Announcement-title {
+	margin: 0;
+	font-size: 1.05rem;
+	font-weight: 600;
+}
+
+.Announcement p {
 	margin: 0;
 }
 
-a:link,
-a:visited {
-  text-decoration: none;
+/* Code blocks with copy button */
+.CodeBlock {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	max-width: 100%;
+	padding: 0.5rem 0.75rem;
+	margin-top: 0.35rem;
+	border-radius: 4px;
+	border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.3));
+	background-color: var(--vscode-textCodeBlock-background, rgba(128, 128, 128, 0.14));
 }
-.Command:hover,
-a:hover {
-  text-decoration: underline;
+
+.CodeBlock code {
+	font-family: var(--vscode-editor-font-family, ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace);
+	font-size: 0.88em;
+	overflow-x: auto;
+	white-space: nowrap;
+	flex: 1;
+	min-width: 0;
+}
+
+.CopyButton {
+	flex-shrink: 0;
+	padding: 0.2rem 0.55rem;
+	border-radius: 3px;
+	border: 1px solid var(--vscode-panel-border, rgba(128, 128, 128, 0.4));
+	background-color: var(--vscode-button-secondaryBackground, rgba(128, 128, 128, 0.2));
+	color: var(--vscode-button-secondaryForeground, var(--vscode-foreground, inherit));
+	font-family: inherit;
+	font-size: 0.78rem;
+	cursor: pointer;
+	transition: background-color 0.15s ease;
+}
+
+.CopyButton:hover {
+	background-color: var(--vscode-button-secondaryHoverBackground, rgba(128, 128, 128, 0.35));
+}
+
+/* Cards */
+.Cards {
+	display: grid;
+	grid-template-columns: 1fr;
+	gap: 1rem;
+}
+
+.Card {
+	display: flex;
+	border-radius: 6px;
+	border: 1px solid var(--vscode-editorWidget-border, var(--vscode-panel-border, rgba(128, 128, 128, 0.35)));
+	background-color: var(--vscode-sideBar-background, var(--vscode-editorWidget-background, rgba(128, 128, 128, 0.06)));
+	transition: border-color 0.15s ease;
+}
+
+.Card:hover {
+	border-color: var(--vscode-focusBorder, rgba(0, 127, 212, 0.7));
+}
+
+.Card-inner {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: 0.45rem;
+	padding: 1.1rem 1.2rem;
+}
+
+.Card-title {
+	margin: 0;
+	font-size: 1.1rem;
+	font-weight: 600;
+	line-height: 1.35;
+}
+
+.Card-content {
+	margin: 0;
+	color: var(--vscode-descriptionForeground, inherit);
+}
+
+a {
+	color: var(--vscode-textLink-foreground, #3794ff);
+	text-decoration: none;
+}
+
+a:hover,
+a:active,
+.Command:hover {
+	color: var(--vscode-textLink-activeForeground, #3794ff);
+	text-decoration: underline;
 }
 
 @media (min-width: 40rem) {
-	.Header-links {
-		list-style: none;
-		padding: 0;
+	body {
+		padding: 2rem 2rem 3.5rem;
 	}
-	.Header-links li {
-		float: left;
+
+	.Header {
+		flex-direction: row;
+		align-items: center;
+		gap: 2rem;
 	}
-	.Header-links li:not(:first-child):before {
-		content: "|";
-		color: #ccc;
-		padding: 0 1rem;
+
+	.Header-logo {
+		width: 8.5rem;
 	}
-  .Cards {
-    flex-direction: row;
-    justify-content: space-between;
-  }
-	.Card:not(:last-child) {
-		margin-right: 4rem;
+
+	.Header-title {
+		font-size: 2rem;
+	}
+
+	.Cards {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: 1.25rem;
 	}
 }

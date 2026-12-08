@@ -5,9 +5,8 @@
 
 import vscode = require('vscode');
 import assert from 'assert';
-import { hasNewsForNewVersion } from '../../src/welcome';
+import { buildWelcomeHtml, hasNewsForNewVersion, WelcomePanel } from '../../src/welcome';
 import { extensionId } from '../../src/const';
-import { WelcomePanel } from '../../src/welcome';
 
 suite('WelcomePanel Tests', () => {
 	// 0:showVersions, 1:newVersion, 2:oldVersion, 3:expected
@@ -56,6 +55,26 @@ suite('WelcomePanel Tests', () => {
 		test(`shouldShowGoWelcomePage(${JSON.stringify(showVersions)}, ${newVersion}, ${oldVersion})`, () => {
 			assert.strictEqual(hasNewsForNewVersion(showVersions, newVersion, oldVersion), expected);
 		});
+	});
+
+	test('buildWelcomeHtml renders balanced markup, CSP nonce, and quick actions', () => {
+		const html = buildWelcomeHtml({
+			cspSource: 'vscode-webview://test',
+			nonce: 'test-nonce-123',
+			stylesURI: 'vscode-webview://test/welcome.css',
+			scriptURI: 'vscode-webview://test/welcome.js',
+			gopherURI: 'vscode-webview://test/go-logo-blue.png',
+			version: '0.60.0-dev'
+		});
+		assert(html.includes("script-src 'nonce-test-nonce-123'"), 'missing CSP script nonce');
+		assert(html.includes('<script nonce="test-nonce-123"'), 'missing script nonce attribute');
+		assert(html.includes('v0.60.0-dev'), 'missing extension version');
+		assert(html.includes('data-target="go.tools.install"'), 'missing install tools quick action');
+		assert(html.includes('class="CopyButton"'), 'missing copy buttons');
+
+		const openAnchors = (html.match(/<a\b/g) || []).length;
+		const closeAnchors = (html.match(/<\/a>/g) || []).length;
+		assert.strictEqual(openAnchors, closeAnchors, 'unbalanced anchor tags in welcome HTML');
 	});
 });
 

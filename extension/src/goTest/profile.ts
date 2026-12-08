@@ -203,12 +203,15 @@ async function show(profile: string) {
 
 	const panel = vscode.window.createWebviewPanel('go.profile', 'Profile', ViewColumn.Active);
 	panel.webview.options = { enableScripts: true };
-	panel.webview.html = `<html>
+	panel.webview.html = `<!DOCTYPE html>
+	<html lang="en">
 		<head>
+			<meta charset="UTF-8">
 			<style>
 				body {
+					margin: 0;
 					padding: 0;
-					background: white;
+					background: var(--vscode-editor-background);
 					overflow: hidden;
 				}
 
@@ -216,6 +219,7 @@ async function show(profile: string) {
 					border: 0;
 					width: 100%;
 					height: 100vh;
+					display: block;
 				}
 			</style>
 		</head>

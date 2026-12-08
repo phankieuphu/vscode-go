@@ -66,9 +66,9 @@ export const expandGoStatusBar: CommandFactory = (ctx, goCtx) => async () => {
 	}
 
 	const { languageServerIsRunning, serverOutputChannel } = goCtx;
-	const options = [
-		{ label: 'Locate Configured Go Tools', description: 'display go env' },
-		{ label: 'Choose Go Environment' }
+	const options: (vscode.QuickPickItem & { action: string })[] = [
+		{ label: '$(tools) Locate Configured Go Tools', description: 'display go env', action: 'locate' },
+		{ label: '$(versions) Choose Go Environment', action: 'choose' }
 	];
 
 	const cfg = goCtx.latestConfig;
@@ -77,54 +77,64 @@ export const expandGoStatusBar: CommandFactory = (ctx, goCtx) => async () => {
 	const goplsIsRunning = languageServerIsRunning && cfg && cfg.serverName === 'gopls';
 	if (goplsIsRunning) {
 		const goplsVersion = cfg.version;
-		options.push({ label: `${languageServerIcon} Open 'gopls' trace`, description: `${goplsVersion?.version}` });
+		options.push({
+			label: `${languageServerIcon} Open 'gopls' trace`,
+			description: `${goplsVersion?.version}`,
+			action: 'trace'
+		});
 	}
 	// In case gopls still need to be installed, cfg.serverName will be empty.
 	if (!goplsIsRunning && goConfig.get('useLanguageServer') === true && cfg?.serverName === '') {
 		options.push({
-			label: 'Install Go Language Server',
-			description: `${languageServerErrorIcon}'gopls' is required but missing`
+			label: '$(cloud-download) Install Go Language Server',
+			description: `${languageServerErrorIcon} 'gopls' is required but missing`,
+			action: 'installGopls'
 		});
 	}
 
 	// If modules is enabled, add link to mod file
 	if (gomod) {
-		options.push({ label: "Open 'go.mod'", description: gomod });
+		options.push({ label: "$(file-code) Open 'go.mod'", description: gomod, action: 'openFile' });
 	}
 
 	if (gowork) {
-		options.push({ label: "Open 'go.work'", description: gowork });
+		options.push({ label: "$(file-code) Open 'go.work'", description: gowork, action: 'openFile' });
 	}
 
-	vscode.window.showQuickPick(options).then((item) => {
-		if (item) {
-			switch (item.label) {
-				case 'Locate Configured Go Tools':
+	vscode.window
+		.showQuickPick(options, {
+			title: 'Go Status & Tools',
+			placeHolder: 'Select a Go action'
+		})
+		.then((item) => {
+			if (!item) {
+				return;
+			}
+			switch (item.action) {
+				case 'locate':
 					vscode.commands.executeCommand('go.locate.tools');
 					break;
-				case 'Choose Go Environment':
+				case 'choose':
 					vscode.commands.executeCommand('go.environment.choose');
 					break;
-				case `${languageServerIcon} Open 'gopls' trace`:
+				case 'trace':
 					if (serverOutputChannel) {
 						serverOutputChannel.show();
 					}
 					break;
-				case 'Install Go Language Server':
+				case 'installGopls':
 					vscode.commands.executeCommand('go.tools.install', [allToolsInformation.get('gopls')!]);
 					break;
-				case "Open 'go.work'":
-				case "Open 'go.mod'":
+				case 'openFile':
 					if (item.description) {
 						const openPath = vscode.Uri.file(item.description);
 						vscode.workspace.openTextDocument(openPath).then((doc) => {
 							vscode.window.showTextDocument(doc);
 						});
-						break;
 					}
+					break;
 			}
-		}
-	});
+		});
 };
 
 /**
@@ -175,22 +185,31 @@ export function updateLanguageServerIconGoStatusBar(languageClient: LanguageClie
 	}
 	let color = undefined;
 	let icon = '';
+	let serverStateLabel = 'Disabled';
 	if (!enabled || !languageClient) {
 		icon = '';
 		color = new vscode.ThemeColor('statusBarItem.warningBackground');
+		serverStateLabel = enabled ? 'Not started' : 'Disabled';
 	} else if (languageClient.state === State.Starting) {
 		icon = languageServerStartingIcon;
 		color = undefined;
+		serverStateLabel = 'Starting…';
 	} else if (languageClient.state === State.Running) {
 		icon = languageServerIcon;
 		color = undefined;
+		serverStateLabel = 'Running';
 	} else if (languageClient.state === State.Stopped) {
 		icon = languageServerErrorIcon;
 		color = new vscode.ThemeColor('statusBarItem.errorBackground');
+		serverStateLabel = 'Stopped';
 	}
 
 	goEnvStatusbarItem.text = text + icon;
 	goEnvStatusbarItem.backgroundColor = color;
+	const tooltip = new vscode.MarkdownString(
+		`**${text.trim()}**\n\nLanguage Server (\`gopls\`): ${serverStateLabel}\n\nClick for Go environment & tool actions.`
+	);
+	goEnvStatusbarItem.tooltip = tooltip;
 }
 
 /**

@@ -98,9 +98,14 @@ export class WelcomePanel {
 		this.panel.onDidDispose(() => this.dispose(), null, this.disposables);
 
 		// Handle messages from the webview
+		const allowedCommands = new Set([
+			'go.tools.install',
+			'go.environment.choose',
+			'go.locate.tools',
+			'go.languageserver.restart'
+		]);
 		this.panel.webview.onDidReceiveMessage(
 			(message) => {
-				console.log(message);
 				switch (message.command) {
 					case 'alert':
 						vscode.window.showErrorMessage(message.text);
@@ -111,6 +116,16 @@ export class WelcomePanel {
 						return;
 					case 'openSetting':
 						vscode.commands.executeCommand('workbench.action.openSettings', message.setting);
+						return;
+					case 'executeCommand':
+						if (typeof message.target === 'string' && allowedCommands.has(message.target)) {
+							vscode.commands.executeCommand(message.target);
+						}
+						return;
+					case 'copyText':
+						if (typeof message.text === 'string' && message.text.length > 0) {
+							vscode.env.clipboard.writeText(message.text);
+						}
 						return;
 				}
 			},
@@ -147,98 +162,126 @@ export class WelcomePanel {
 		const goExtensionVersion = goExtension.packageJSON.version;
 
 		// Uri to load styles and images into webview
-		const scriptURI = webview.asWebviewUri(scriptPathOnDisk);
-		const stylesURI = webview.asWebviewUri(stylePath);
-		const gopherURI = webview.asWebviewUri(gopherPath);
+		const scriptURI = webview.asWebviewUri(scriptPathOnDisk).toString();
+		const stylesURI = webview.asWebviewUri(stylePath).toString();
+		const gopherURI = webview.asWebviewUri(gopherPath).toString();
 
 		// Use a nonce to only allow specific scripts to be run
 		const nonce = getNonce();
 
-		return `<!DOCTYPE html>
-			<html lang="en">
-			<head>
-				<meta charset="UTF-8">
-				<!--
-					Use a content security policy to only allow loading images from https or from our extension directory,
-					and only allow scripts that have a specific nonce.
-				-->
-				<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${webview.cspSource}; img-src ${webview.cspSource} https:; script-src 'nonce-${nonce}';">
-				<meta name="viewport" content="width=device-width, initial-scale=1.0">
-				<link href="${stylesURI}" rel="stylesheet">
-				<title>Go for VS Code</title>
-			</head>
-			<body>
-			<main class="Content">
-			<div class="Header">
-				<img src="${gopherURI}" alt="Go Logo" class="Header-logo"/>
-				<div class="Header-details">
-					<h1 class="Header-title">Go for VS Code v${goExtensionVersion}</h1>
-					<p>The official Go extension for Visual Studio Code, providing rich language support for Go projects.</p>
-					<ul class="Header-links">
-						<!--
-							Here and elsewhere, we must use a fake anchor for command buttons, to get styling
-							consistent with links. We can't fake this using CSS, as it conflicts with theming.
-						-->
-						<li><a href="#" class="Command" data-command="openDocument" data-document="CHANGELOG.md">Release notes</a></li>
-						<li><a href="https://github.com/golang/vscode-go">GitHub</a></li>
-						<li><a href="https://stackoverflow.com/questions/tagged/go+visual-studio-code">Questions</a></li>
-<li><a href="https://invite.slack.golangbridge.org/">Slack</a></li>
-					</ul>
-				</div>
-			</div>
-
-			<div class="Announcement">
-				<p>📣 Recent gopls release (v0.14) includes <a href="https://go.dev/issue/58894">opt-in transparent telemetry</a>.
-				</p>
-				<p><b>Telemetry uploading is off by default</b> even when Visual Studio Code's telemetry setting is enabled.
-				Go Telemetry needs to be enabled with the following command:
-				<br>
-				<code>go run golang.org/x/telemetry/cmd/gotelemetry@latest on</code>
-				</p>
-				<p>
-				After telemetry is enabled, metrics and crash stack traces will be uploaded to <a href="https://telemetry.go.dev">telemetry.go.dev</a> weekly.
-				You can see the preview of the collected data using:
-				<br>
-				<code>go run golang.org/x/telemetry/cmd/gotelemetry@latest view</code>
-				</p>
-				<p>
-				If we get enough adoption, this data can significantly advance the pace of the go plugin development and help us meet a higher standard of reliability.
-                Go telemetry is designed to be transparent and privacy-preserving. Learn more at <a href="https://go.dev/doc/telemetry">https://go.dev/doc/telemetry</a>.
-				</p>
-			</div>
-
-			<div class="Cards">
-				<div class="Card">
-					<div class="Card-inner">
-						<p class="Card-title">Getting started</p>
-						<p class="Card-content">Learn about the Go extension in our
-							<a href="https://github.com/golang/vscode-go/blob/master/README.md">README</a>.
-						</p>
-					</div>
-				</div>
-
-				<div class="Card">
-					<div class="Card-inner">
-						<p class="Card-title">Learning Go</p>
-						<p class="Card-content">If you're new to the Go programming language,
-							<a href="https://go.dev/learn">go.dev/learn</a> is a great place to get started.</a>
-						</p>
-					</div>
-				</div>
-
-				<div class="Card">
-					<div class="Card-inner">
-						<p class="Card-title">Troubleshooting</p>
-						<p class="Card-content">Experiencing problems? Start with our
-							<a href="https://github.com/golang/vscode-go/wiki/troubleshooting">troubleshooting guide</a>.  </p> </div>
-				</div>
-			</div>
-			</main>
-
-			<script nonce="${nonce}" src="${scriptURI}"></script>
-			</body>
-			</html>`;
+		return buildWelcomeHtml({
+			cspSource: webview.cspSource,
+			nonce,
+			stylesURI,
+			scriptURI,
+			gopherURI,
+			version: goExtensionVersion
+		});
 	}
+}
+
+export interface WelcomeHtmlOptions {
+	cspSource: string;
+	nonce: string;
+	stylesURI: string;
+	scriptURI: string;
+	gopherURI: string;
+	version: string;
+}
+
+export function buildWelcomeHtml(opts: WelcomeHtmlOptions): string {
+	const { cspSource, nonce, stylesURI, scriptURI, gopherURI, version } = opts;
+	const enableTelemetryCmd = 'go run golang.org/x/telemetry/cmd/gotelemetry@latest on';
+	const viewTelemetryCmd = 'go run golang.org/x/telemetry/cmd/gotelemetry@latest view';
+
+	return `<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<!--
+		Use a content security policy to only allow loading images from https or from our extension directory,
+		and only allow scripts that have a specific nonce.
+	-->
+	<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src ${cspSource}; img-src ${cspSource} https:; script-src 'nonce-${nonce}';">
+	<meta name="viewport" content="width=device-width, initial-scale=1.0">
+	<link href="${stylesURI}" rel="stylesheet">
+	<title>Go for VS Code</title>
+</head>
+<body>
+<main class="Content">
+	<header class="Header">
+		<img src="${gopherURI}" alt="Go Logo" class="Header-logo"/>
+		<div class="Header-details">
+			<h1 class="Header-title">Go for VS Code <span class="Header-version">v${version}</span></h1>
+			<p class="Header-subtitle">The official Go extension for Visual Studio Code, providing rich language support for Go projects.</p>
+			<ul class="Header-links">
+				<li><a href="#" class="Command" data-command="openDocument" data-document="CHANGELOG.md">Release notes</a></li>
+				<li><a href="https://github.com/golang/vscode-go">GitHub</a></li>
+				<li><a href="https://stackoverflow.com/questions/tagged/go+visual-studio-code">Questions</a></li>
+				<li><a href="https://invite.slack.golangbridge.org/">Slack</a></li>
+			</ul>
+		</div>
+	</header>
+
+	<section class="QuickActions" aria-label="Quick actions">
+		<button type="button" class="ActionButton ActionButton--primary Command" data-command="executeCommand" data-target="go.tools.install">Install / Update Tools</button>
+		<button type="button" class="ActionButton Command" data-command="executeCommand" data-target="go.environment.choose">Choose Go Environment</button>
+		<button type="button" class="ActionButton Command" data-command="executeCommand" data-target="go.locate.tools">Locate Go Tools</button>
+		<button type="button" class="ActionButton Command" data-command="openSetting" data-setting="@ext:golang.go">Go Settings</button>
+	</section>
+
+	<section class="Announcement" aria-label="Go Telemetry">
+		<h2 class="Announcement-title">Opt-in Transparent Go Telemetry</h2>
+		<p>Go and <code>gopls</code> include <a href="https://go.dev/doc/telemetry">opt-in transparent telemetry</a> to help improve reliability and language server performance. <strong>Telemetry uploading is off by default</strong> even when VS Code's telemetry setting is enabled.</p>
+		<div>
+			<p>Enable Go Telemetry:</p>
+			<div class="CodeBlock">
+				<code>${enableTelemetryCmd}</code>
+				<button type="button" class="CopyButton" data-copy="${enableTelemetryCmd}" aria-label="Copy enable telemetry command">Copy</button>
+			</div>
+		</div>
+		<div>
+			<p>Preview collected data before weekly upload to <a href="https://telemetry.go.dev">telemetry.go.dev</a>:</p>
+			<div class="CodeBlock">
+				<code>${viewTelemetryCmd}</code>
+				<button type="button" class="CopyButton" data-copy="${viewTelemetryCmd}" aria-label="Copy view telemetry command">Copy</button>
+			</div>
+		</div>
+	</section>
+
+	<section class="Cards" aria-label="Resources">
+		<div class="Card">
+			<div class="Card-inner">
+				<h2 class="Card-title">Getting started</h2>
+				<p class="Card-content">Learn about the Go extension features and setup in our
+					<a href="https://github.com/golang/vscode-go/blob/master/README.md">README</a>.
+				</p>
+			</div>
+		</div>
+
+		<div class="Card">
+			<div class="Card-inner">
+				<h2 class="Card-title">Learning Go</h2>
+				<p class="Card-content">If you're new to the Go programming language,
+					<a href="https://go.dev/learn">go.dev/learn</a> is a great place to get started.
+				</p>
+			</div>
+		</div>
+
+		<div class="Card">
+			<div class="Card-inner">
+				<h2 class="Card-title">Troubleshooting</h2>
+				<p class="Card-content">Experiencing problems? Start with our
+					<a href="https://github.com/golang/vscode-go/blob/master/docs/troubleshooting.md">troubleshooting guide</a>.
+				</p>
+			</div>
+		</div>
+	</section>
+</main>
+
+<script nonce="${nonce}" src="${scriptURI}"></script>
+</body>
+</html>`;
 }
 
 function getNonce() {

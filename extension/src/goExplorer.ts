@@ -8,7 +8,7 @@ import os = require('os');
 import path = require('path');
 import { getGoConfig } from './config';
 import { getBinPath } from './util';
-import { getRequiredTools } from './goTools';
+import { getRequiredTools, getTool } from './goTools';
 import { inspectGoToolVersion } from './goInstallTools';
 import { runGoEnv } from './goModules';
 
@@ -32,6 +32,7 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 			registerTreeDataProvider('go.explorer', provider),
 			registerCommand('go.explorer.refresh', () => provider.update(true)),
 			registerCommand('go.explorer.open', (item) => provider.open(item)),
+			registerCommand('go.explorer.installTool', (item) => provider.installTool(item)),
 			registerCommand('go.workspace.editEnv', (item) => provider.editEnv(item)),
 			registerCommand('go.workspace.resetEnv', (item) => provider.resetEnv(item))
 		);
@@ -96,6 +97,18 @@ export class GoExplorerProvider implements vscode.TreeDataProvider<vscode.TreeIt
 		await vscode.workspace.applyEdit(edit);
 		const doc = await vscode.workspace.openTextDocument(item.file);
 		await vscode.window.showTextDocument(doc);
+	}
+
+	private async installTool(item?: ToolTreeItem) {
+		if (!item?.toolName) {
+			await vscode.commands.executeCommand('go.tools.install');
+			return;
+		}
+		const tool = getTool(item.toolName);
+		if (tool) {
+			await vscode.commands.executeCommand('go.tools.install', [tool]);
+			this.update(true);
+		}
 	}
 
 	private async editEnv(item?: EnvTreeItem) {
@@ -279,20 +292,28 @@ class ToolTreeItem implements vscode.TreeItem {
 	contextValue = 'go:explorer:toolitem';
 	description = 'not installed';
 	label: string;
+	toolName: string;
+	iconPath?: vscode.ThemeIcon;
 	children?: vscode.TreeItem[];
 	collapsibleState?: vscode.TreeItemCollapsibleState;
 	tooltip?: string;
 	constructor({ name, version, goVersion, binPath, error }: ToolDetail) {
+		this.toolName = name;
 		this.label = name;
 		if (binPath) {
 			this.label = `${name}@${version}`;
 			this.description = `${replaceHome(binPath)} ${goVersion}`;
 			this.tooltip = `${this.label} ${this.description}`;
+			this.iconPath = new vscode.ThemeIcon('pass-filled', new vscode.ThemeColor('testing.iconPassed'));
+		} else {
+			this.iconPath = new vscode.ThemeIcon('warning', new vscode.ThemeColor('problemsWarningIcon.foreground'));
+			this.tooltip = `${name} is not installed. Click the install action to install it.`;
 		}
 		if (error) {
 			const msg = `go version -m failed: ${error}`;
 			this.description = msg;
 			this.tooltip = msg;
+			this.iconPath = new vscode.ThemeIcon('error', new vscode.ThemeColor('problemsErrorIcon.foreground'));
 		}
 	}
 }
@@ -369,8 +390,16 @@ class Cache<T> {
 /**
  * replaceHome replaces the home directory prefix of a string with `~`.
  * @param maybePath a string that might be a file system path.
- * @returns the string with os.homedir() replaced by `~`.
+ * @param homeDir optional home directory override (defaults to os.homedir()).
+ * @returns the string with homeDir replaced by `~`.
  */
-function replaceHome(maybePath: string) {
-	return maybePath.replace(new RegExp(`^${os.homedir()}`), '~');
+export function replaceHome(maybePath: string, homeDir = os.homedir()): string {
+	if (!homeDir || !maybePath.startsWith(homeDir)) {
+		return maybePath;
+	}
+	const rest = maybePath.slice(homeDir.length);
+	if (rest === '' || rest.startsWith('/') || rest.startsWith('\\')) {
+		return `~${rest}`;
+	}
+	return maybePath;
 }

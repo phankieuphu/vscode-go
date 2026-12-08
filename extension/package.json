@@ -539,6 +539,13 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "go.explorer.installTool",
+        "title": "Go Explorer: Install / Update Tool",
+        "description": "Install or update a Go tool from the Go explorer.",
+        "category": "Explorer",
+        "icon": "$(cloud-download)"
+      },
+      {
         "command": "go.workspace.editEnv",
         "title": "Go: Edit Workspace Env",
         "description": "Edit the Go Env for the active workspace.",
@@ -3818,6 +3825,10 @@
           "when": "false"
         },
         {
+          "command": "go.explorer.installTool",
+          "when": "false"
+        },
+        {
           "command": "go.debug.openVariableAsDoc",
           "when": "false"
         }
@@ -3977,6 +3988,11 @@
           "group": "inline"
         },
         {
+          "command": "go.explorer.installTool",
+          "when": "viewItem == go:explorer:toolitem",
+          "group": "inline"
+        },
+        {
           "command": "go.workspace.editEnv",
           "when": "viewItem =~ /(go:explorer:envtree|go:explorer:envitem)/ && workspaceFolderCount > 0",
           "group": "inline"
@@ -3991,7 +4007,7 @@
       "explorer": [
         {
           "id": "go.explorer",
-          "name": "go",
+          "name": "Go",
           "icon": "media/go-logo-white.svg",
           "when": "go.showExplorer"
         },
@@ -4012,6 +4028,51 @@
         }
       ]
     },
+    "walkthroughs": [
+      {
+        "id": "go.gettingStarted",
+        "title": "Get Started with Go",
+        "description": "Configure your Go environment, install essential tools, and explore productivity features.",
+        "steps": [
+          {
+            "id": "go.chooseEnvironment",
+            "title": "Select your Go toolchain",
+            "description": "Verify or switch the active Go binary used by VS Code.\n[Choose Go Environment](command:go.environment.choose)",
+            "media": {
+              "image": "media/go-logo-blue.png",
+              "altText": "Go logo"
+            }
+          },
+          {
+            "id": "go.installTools",
+            "title": "Install or update Go tools",
+            "description": "Install `gopls`, `dlv`, and other language tools for IntelliSense, formatting, and debugging.\n[Install / Update Tools](command:go.tools.install)",
+            "media": {
+              "image": "media/go-logo-blue.png",
+              "altText": "Go tools"
+            }
+          },
+          {
+            "id": "go.locateTools",
+            "title": "Inspect Go environment & tools",
+            "description": "Review your configured `GOROOT`, `GOPATH`, and installed tool versions, or inspect them anytime in the Go Explorer sidebar.\n[Locate Configured Go Tools](command:go.locate.tools)",
+            "media": {
+              "image": "media/go-logo-blue.png",
+              "altText": "Go environment"
+            }
+          },
+          {
+            "id": "go.openWelcome",
+            "title": "Explore Go documentation & telemetry",
+            "description": "Open the Go Welcome dashboard for release notes, quick actions, and learning resources.\n[Open Go Welcome](command:go.welcome)",
+            "media": {
+              "image": "media/go-logo-blue.png",
+              "altText": "Go welcome"
+            }
+          }
+        ]
+      }
+    ],
     "taskDefinitions": [
       {
         "type": "go",
